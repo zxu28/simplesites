@@ -107,14 +107,25 @@ export default function App() {
       'homework', 'assignment', 'due', 'deadline', 'submit', 'hand in',
       'test', 'quiz', 'exam', 'midterm', 'final', 'essay', 'paper',
       'project', 'presentation', 'lab report', 'reading', 'chapter',
-      'problem set', 'worksheet', 'exercise', 'task'
+      'problem set', 'worksheet', 'exercise', 'task', 'read', 'hom'
     ];
     
     const isAssignment = assignmentKeywords.some(keyword => 
       combinedText.includes(keyword)
     );
     
-    if (isAssignment) {
+    // Additional check: if the event title is very short and doesn't contain common class words,
+    // it might be an assignment (like "A Hom", "pi gi Read", etc.)
+    const shortTitleCheck = title.length < 15 && 
+      !titleLower.includes('breakfast') && 
+      !titleLower.includes('lunch') && 
+      !titleLower.includes('chapel') &&
+      !titleLower.includes('adv') &&
+      !titleLower.includes('ath') &&
+      !titleLower.includes('block') &&
+      !titleLower.includes('period');
+    
+    if (isAssignment || shortTitleCheck) {
       return { 
         category: 'Assignment', 
         dotColor: '#e53935',
@@ -158,18 +169,27 @@ export default function App() {
       
       const data = await response.json();
       
+      console.log('Raw data from Google Apps Script:', data);
+      console.log('Data type:', typeof data);
+      console.log('Is array:', Array.isArray(data));
+      
       if (!data || !Array.isArray(data)) {
-        console.log('No events found');
+        console.log('No events found or invalid data format');
         return;
       }
       
       const googleEvents = data.map(ev => {
+        console.log('Processing event:', ev.title, 'Description:', ev.description);
         const categorization = categorizeEvent(ev.title, ev.description || '');
+        console.log('Categorization result:', categorization);
+        
         // Create a stable ID based on event properties instead of random
         const eventId = ev.id || `GoogleEvent-${new Date(ev.start).toISOString().split("T")[0]}-${ev.title.replace(/[^a-zA-Z0-9]/g, '').substring(0, 10)}-${new Date(ev.start).getTime()}`;
         
         // Determine event type based on categorization
         const eventType = categorization.isAssignment ? 'GoogleAssignment' : 'GoogleEvent';
+        
+        console.log('Final event type:', eventType, 'for event:', ev.title);
         
         return {
           title: ev.title,
