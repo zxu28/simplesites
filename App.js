@@ -97,29 +97,51 @@ export default function App() {
   };
 
 
-  const categorizeEvent = (title) => {
+  const categorizeEvent = (title, description = '') => {
     const titleLower = title.toLowerCase();
+    const descriptionLower = description.toLowerCase();
+    const combinedText = `${titleLower} ${descriptionLower}`;
     
+    // Check for assignment-related keywords
+    const assignmentKeywords = [
+      'homework', 'assignment', 'due', 'deadline', 'submit', 'hand in',
+      'test', 'quiz', 'exam', 'midterm', 'final', 'essay', 'paper',
+      'project', 'presentation', 'lab report', 'reading', 'chapter',
+      'problem set', 'worksheet', 'exercise', 'task'
+    ];
+    
+    const isAssignment = assignmentKeywords.some(keyword => 
+      combinedText.includes(keyword)
+    );
+    
+    if (isAssignment) {
+      return { 
+        category: 'Assignment', 
+        dotColor: '#e53935',
+        isAssignment: true 
+      };
+    }
+    
+    // Check for class-related keywords
     if (titleLower.includes('hon') || titleLower.includes('humanities') || 
         titleLower.includes('math') || titleLower.includes('calculus') || 
-        titleLower.includes('physics') || titleLower.includes('spanish')) {
+        titleLower.includes('physics') || titleLower.includes('spanish') ||
+        titleLower.includes('class') || titleLower.includes('lecture') ||
+        titleLower.includes('section') || titleLower.includes('period')) {
       return { category: 'Classes', dotColor: '#1e88e5' };
     }
     
+    // Check for sports/activities
     if (titleLower.includes('cross country') || titleLower.includes('ath') || 
-        titleLower.includes('practice')) {
+        titleLower.includes('practice') || titleLower.includes('game') ||
+        titleLower.includes('match') || titleLower.includes('tournament')) {
       return { category: 'Sports/Activities', dotColor: '#43a047' };
     }
     
+    // Check for meetings/chapel/advisory
     if (titleLower.includes('meeting') || titleLower.includes('chapel') || 
-        titleLower.includes('advisor')) {
+        titleLower.includes('advisor') || titleLower.includes('assembly')) {
       return { category: 'Meetings/Chapel/Advisory', dotColor: '#fdd835' };
-    }
-    
-    if (titleLower.includes('homework') || titleLower.includes('test') || 
-        titleLower.includes('quiz') || titleLower.includes('essay') || 
-        titleLower.includes('project')) {
-      return { category: 'Assignments/Tests', dotColor: '#e53935' };
     }
     
     return { category: 'Other', dotColor: '#9e9e9e' };
@@ -142,20 +164,27 @@ export default function App() {
       }
       
       const googleEvents = data.map(ev => {
-        const categorization = categorizeEvent(ev.title);
+        const categorization = categorizeEvent(ev.title, ev.description || '');
         // Create a stable ID based on event properties instead of random
         const eventId = ev.id || `GoogleEvent-${new Date(ev.start).toISOString().split("T")[0]}-${ev.title.replace(/[^a-zA-Z0-9]/g, '').substring(0, 10)}-${new Date(ev.start).getTime()}`;
+        
+        // Determine event type based on categorization
+        const eventType = categorization.isAssignment ? 'GoogleAssignment' : 'GoogleEvent';
+        
         return {
           title: ev.title,
           date: new Date(ev.start).toISOString().split("T")[0],
-          type: "GoogleEvent",
+          type: eventType,
           category: categorization.category,
           dotColor: categorization.dotColor,
           description: ev.description || '',
           time: new Date(ev.start).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           endTime: ev.end ? new Date(ev.end).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
           location: ev.location || '',
-          id: eventId
+          id: eventId,
+          isAssignment: categorization.isAssignment || false,
+          // For assignments, the due date is the event date
+          dueDate: categorization.isAssignment ? new Date(ev.start).toISOString().split("T")[0] : null
         };
       });
       
@@ -166,6 +195,7 @@ export default function App() {
       
       console.log('Fetched', googleEvents.length, 'Google events');
       console.log('Event IDs:', googleEvents.map(e => e.id).slice(0, 5)); // Log first 5 IDs for debugging
+      console.log('Assignment events:', googleEvents.filter(e => e.type === 'GoogleAssignment').map(e => e.title)); // Log assignment titles
       
       setGoogleEvents(prevEvents => {
         const mergedEvents = { ...prevEvents };
@@ -347,7 +377,8 @@ export default function App() {
         event.type === 'assignment' || 
         event.type === 'CanvasAssignment' || 
         event.type === 'google' || 
-        event.type === 'GoogleEvent'
+        event.type === 'GoogleEvent' ||
+        event.type === 'GoogleAssignment'
       );
       
       if (allAssignments.length === 0) {
@@ -357,9 +388,10 @@ export default function App() {
       const assignmentCount = dayEvents.filter(event => event.type === 'assignment').length;
       const googleEventCount = dayEvents.filter(event => event.type === 'google').length;
       const googleAppsScriptEventCount = dayEvents.filter(event => event.type === 'GoogleEvent').length;
+      const googleAssignmentCount = dayEvents.filter(event => event.type === 'GoogleAssignment').length;
       const canvasAssignmentCount = dayEvents.filter(event => event.type === 'CanvasAssignment').length;
       
-      totalAssignments += assignmentCount;
+      totalAssignments += assignmentCount + googleAssignmentCount;
       totalGoogleEvents += googleEventCount + googleAppsScriptEventCount + canvasAssignmentCount;
 
       const dots = [];
@@ -372,6 +404,8 @@ export default function App() {
           dotColor = priorityColors[event.priority] || '#ff6b6b';
         } else if (event.type === 'CanvasAssignment') {
           dotColor = '#ff9800';
+        } else if (event.type === 'GoogleAssignment') {
+          dotColor = '#e53935'; // Red for Google assignments
         } else if (event.type === 'google') {
           dotColor = '#2196f3';
         } else if (event.type === 'GoogleEvent') {
@@ -702,6 +736,7 @@ export default function App() {
                     styles.eventItem,
                     event.type === 'assignment' ? styles.assignmentEvent :
                     event.type === 'study' ? styles.studyEvent :
+                    event.type === 'GoogleAssignment' ? styles.googleAssignmentEvent :
                     styles.googleEvent,
                     event.completed && styles.completedEvent
                   ]}
@@ -725,7 +760,8 @@ export default function App() {
                     </Text>
                     <Text style={styles.eventTime}>
                       {event.time}
-                      {event.endTime && event.type === 'google' && ` - ${event.endTime}`}
+                      {event.endTime && (event.type === 'google' || event.type === 'GoogleEvent') && ` - ${event.endTime}`}
+                      {event.type === 'GoogleAssignment' && ' (Due)'}
                     </Text>
                     {event.description && (
                       <Text style={styles.eventDescription}>{event.description}</Text>
@@ -741,7 +777,7 @@ export default function App() {
                         <Text style={styles.priorityBadgeText}>{event.priority}</Text>
                       </View>
                     )}
-                    {event.category && event.type === 'GoogleEvent' && (
+                    {event.category && (event.type === 'GoogleEvent' || event.type === 'GoogleAssignment') && (
                       <View style={[styles.categoryBadge, { backgroundColor: event.dotColor }]}>
                         <Text style={styles.categoryBadgeText}>{event.category}</Text>
                       </View>
@@ -767,6 +803,7 @@ export default function App() {
                         {event.type === 'assignment' ? 'Assignment' :
                          event.type === 'study' ? 'Study Block' :
                          event.type === 'CanvasAssignment' ? 'Canvas Assignment' :
+                         event.type === 'GoogleAssignment' ? 'Google Assignment' :
                          event.type === 'GoogleEvent' ? 'Google Event' :
                          'Google Event'}
                       </Text>
@@ -1057,6 +1094,10 @@ const styles = StyleSheet.create({
   googleEvent: {
     borderLeftWidth: 4,
     borderLeftColor: '#2196f3', // Blue border
+  },
+  googleAssignmentEvent: {
+    borderLeftWidth: 4,
+    borderLeftColor: '#e53935', // Red border for assignments
   },
   eventTitle: {
     fontSize: 18,
