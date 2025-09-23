@@ -143,7 +143,8 @@ export default function App() {
       
       const googleEvents = data.map(ev => {
         const categorization = categorizeEvent(ev.title);
-        const eventId = ev.id || `GoogleEvent-${new Date(ev.start).toISOString().split("T")[0]}-${Math.random().toString(36).substr(2, 9)}`;
+        // Create a stable ID based on event properties instead of random
+        const eventId = ev.id || `GoogleEvent-${new Date(ev.start).toISOString().split("T")[0]}-${ev.title.replace(/[^a-zA-Z0-9]/g, '').substring(0, 10)}-${new Date(ev.start).getTime()}`;
         return {
           title: ev.title,
           date: new Date(ev.start).toISOString().split("T")[0],
@@ -164,6 +165,7 @@ export default function App() {
       }, {});
       
       console.log('Fetched', googleEvents.length, 'Google events');
+      console.log('Event IDs:', googleEvents.map(e => e.id).slice(0, 5)); // Log first 5 IDs for debugging
       
       setGoogleEvents(prevEvents => {
         const mergedEvents = { ...prevEvents };
@@ -176,7 +178,17 @@ export default function App() {
           }
           
           const existingEvents = mergedEvents[dateKey].assignments || [];
-          const filteredEvents = existingEvents.filter(existingEvent => existingEvent.id !== event.id);
+          // More robust deduplication: check ID first, then title + time as fallback
+          const filteredEvents = existingEvents.filter(existingEvent => {
+            if (existingEvent.id === event.id) return false;
+            // Fallback: check if same title and time (for events without stable IDs)
+            if (existingEvent.title === event.title && 
+                existingEvent.time === event.time && 
+                existingEvent.type === event.type) {
+              return false;
+            }
+            return true;
+          });
           
           mergedEvents[dateKey].assignments = [
             ...filteredEvents,
