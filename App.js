@@ -738,6 +738,31 @@ export default function App() {
               textDayFontFamily: 'Comfortaa',
               textMonthFontFamily: 'Comfortaa',
               textDayHeaderFontFamily: 'Comfortaa',
+              'stylesheet.calendar.header': {
+                header: {
+                  backgroundColor: '#ffffff',
+                  paddingVertical: 12,
+                  borderBottomWidth: 1,
+                  borderBottomColor: '#eee',
+                },
+              },
+              'stylesheet.day.basic': {
+                base: {
+                  height: 44,
+                  width: 44,
+                  borderRadius: 22,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                },
+                today: {
+                  backgroundColor: '#e8f3ff',
+                  borderRadius: 22,
+                },
+                selected: {
+                  backgroundColor: '#2196f3',
+                  borderRadius: 22,
+                },
+              },
             }}
           />
 
@@ -1017,6 +1042,8 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#f5f5f5',
     paddingTop: 50,
+    alignItems: 'center',
+    paddingHorizontal: 16,
   },
   title: {
     fontSize: 28,
@@ -1031,6 +1058,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-around',
     marginBottom: 20,
     paddingHorizontal: 10,
+    width: '100%',
+    maxWidth: 1200,
+    alignSelf: 'center',
   },
   addButton: {
     backgroundColor: '#007bff',
@@ -1062,7 +1092,8 @@ const styles = StyleSheet.create({
   calendar: {
     borderWidth: 1,
     borderColor: '#ddd',
-    borderRadius: 10,
+    borderRadius: 16,
+    overflow: 'hidden',
     marginHorizontal: 10,
     marginBottom: 20,
     elevation: 2,
@@ -1070,10 +1101,16 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.2,
     shadowRadius: 1.41,
+    width: '100%',
+    maxWidth: 1200,
+    alignSelf: 'center',
   },
   eventsContainer: {
     flex: 1,
     paddingHorizontal: 10,
+    width: '100%',
+    maxWidth: 1200,
+    alignSelf: 'center',
   },
   eventsTitle: {
     fontSize: 20,
@@ -1093,7 +1130,7 @@ const styles = StyleSheet.create({
   eventItem: {
     backgroundColor: '#ffffff',
     padding: 15,
-    borderRadius: 8,
+    borderRadius: 12,
     marginBottom: 10,
     flexDirection: 'column',
     alignItems: 'flex-start',
